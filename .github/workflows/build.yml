@@ -28,10 +28,19 @@ jobs:
       - name: Checkout config repository
         uses: actions/checkout@v4
 
-      - name: Enable Windows long paths and inspect disk
+      - name: Enable Windows long paths, set short source path, and inspect disk
         shell: pwsh
         run: |
           New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force | Out-Null
+          $driveRoot = [System.IO.Path]::GetPathRoot($env:GITHUB_WORKSPACE)
+          $fxSrcDir = Join-Path $driveRoot "fx"
+          "FX_SRC_DIR=$fxSrcDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          try {
+            Add-MpPreference -ExclusionPath $fxSrcDir, "C:\mozilla-build", $env:GITHUB_WORKSPACE -ErrorAction Stop
+            Write-Host "Added Windows Defender exclusions for $fxSrcDir"
+          } catch {
+            Write-Warning "Could not add Defender exclusions: $_"
+          }
           Get-PSDrive -PSProvider FileSystem
 
       - name: Install MozillaBuild
@@ -58,15 +67,16 @@ jobs:
         run: |
           $ref = "${{ github.event.inputs.upstream_ref }}"
           if ([string]::IsNullOrWhiteSpace($ref)) { $ref = "main" }
+          if (Test-Path $env:FX_SRC_DIR) { Remove-Item -Recurse -Force $env:FX_SRC_DIR }
           git config --global core.longpaths true
-          git clone --depth=100 --filter=blob:none --branch $ref $env:UPSTREAM_REPO firefox-src
+          git clone --depth=50 --filter=blob:none --branch $ref $env:UPSTREAM_REPO $env:FX_SRC_DIR
 
       - name: Apply minimal mozconfig and app name branding
         shell: pwsh
         run: |
-          Copy-Item -Path "mozconfig" -Destination "firefox-src\mozconfig" -Force
+          Copy-Item -Path "mozconfig" -Destination (Join-Path $env:FX_SRC_DIR "mozconfig") -Force
           .\scripts\apply-branding.ps1 `
-            -SourceDir "firefox-src" `
+            -SourceDir $env:FX_SRC_DIR `
             -AppName "$env:APP_NAME" `
             -AppShortName "$env:APP_SHORT_NAME"
 
@@ -86,7 +96,8 @@ jobs:
               export PATH="$d:$PATH"
             fi
           done
-          cd firefox-src
+          SRC_POSIX=$(cygpath -u "$FX_SRC_DIR")
+          cd "$SRC_POSIX"
           ./mach --no-interactive bootstrap --application-choice="Firefox for Desktop Artifact Mode"
           ./mach build
           ./mach package
@@ -101,7 +112,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path "out" | Out-Null
           .\scripts\make-portable-zip.ps1 `
-            -DistDir "firefox-src\obj-artifact\dist" `
+            -DistDir (Join-Path $env:FX_SRC_DIR "obj-artifact\dist") `
             -OutputZip "${{ github.workspace }}\out\NebulaBrowser-portable-win64.zip" `
             -AppName "$env:APP_NAME"
 
