@@ -25,11 +25,18 @@ $appDir = Join-Path $bundleDir "app"
 New-Item -ItemType Directory -Force -Path $bundleDir | Out-Null
 
 $packageZip = Get-ChildItem -Path $DistDir -Filter "*.zip" -File |
-    Where-Object { $_.Name -notlike "*.tests.*" -and $_.Name -notlike "*crashreporter*" } |
+    Where-Object {
+        $_.Name -match '\.(win64|win32|win64-aarch64)\.zip$' -and
+        $_.Name -notlike "*.tests.*" -and
+        $_.Name -notlike "*xpt_artifacts*" -and
+        $_.Name -notlike "*crashreporter*" -and
+        $_.Name -notlike "*jsshell*"
+    } |
+    Sort-Object Length -Descending |
     Select-Object -First 1
 
 if ($packageZip) {
-    Write-Host "Extracting packaged ZIP: $($packageZip.FullName)"
+    Write-Host "Extracting packaged ZIP: $($packageZip.FullName) ($($packageZip.Length) bytes)"
     $extractTmp = Join-Path $stagingRoot "extracted"
     Expand-Archive -Path $packageZip.FullName -DestinationPath $extractTmp -Force
     $innerFirefoxDir = Join-Path $extractTmp "firefox"
@@ -46,6 +53,17 @@ if ($packageZip) {
     Copy-Item -Path (Join-Path $DistDir "firefox") -Destination $appDir -Recurse -Force
 } else {
     throw "Neither packaged ZIP nor staged 'firefox' directory was found in $DistDir"
+}
+
+$exePath = Join-Path $appDir "firefox.exe"
+if (-not (Test-Path $exePath)) {
+    throw "Expected executable not found in portable package: $exePath"
+}
+
+$appIniPath = Join-Path $appDir "application.ini"
+if (Test-Path $appIniPath) {
+    Write-Host "application.ini identity:"
+    Get-Content $appIniPath | Select-String -Pattern "^(Name|Vendor|Version)="
 }
 
 $launcherBat = @"
