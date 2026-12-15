@@ -1,0 +1,113 @@
+name: Build Windows Portable Browser (Artifact)
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: "Upstream mozilla-firefox/firefox git ref"
+        required: false
+        default: "main"
+  push:
+    branches:
+      - main
+
+env:
+  APP_NAME: "Nebula Browser"
+  APP_SHORT_NAME: "Nebula"
+  UPSTREAM_REPO: "https://github.com/mozilla-firefox/firefox.git"
+  MOZILLABUILD: "C:\\mozilla-build"
+  MOZ_SOURCE_GIT_REPO: "https://github.com/mozilla-firefox/firefox.git"
+  MOZBUILD_STATE_PATH: "${{ github.workspace }}\\.mozbuild"
+
+jobs:
+  build-windows-portable:
+    runs-on: windows-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout config repository
+        uses: actions/checkout@v4
+
+      - name: Enable Windows long paths and inspect disk
+        shell: pwsh
+        run: |
+          New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force | Out-Null
+          Get-PSDrive -PSProvider FileSystem
+
+      - name: Install MozillaBuild
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP "MozillaBuildSetup-Latest.exe"
+          curl.exe -fsSL -o $installer "https://ftp.mozilla.org/pub/mozilla/libraries/win32/MozillaBuildSetup-Latest.exe"
+          Start-Process -FilePath $installer -ArgumentList "/S" -NoNewWindow -Wait
+          Remove-Item -Force $installer
+          if (-not (Test-Path "C:\mozilla-build\msys2\usr\bin\bash.exe")) {
+            throw "MozillaBuild bash.exe not found after installation."
+          }
+
+      - name: Restore .mozbuild cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}\.mozbuild
+          key: ${{ runner.os }}-mozbuild-${{ hashFiles('mozconfig') }}
+          restore-keys: |
+            ${{ runner.os }}-mozbuild-
+
+      - name: Clone upstream source (shallow partial clone)
+        shell: pwsh
+        run: |
+          $ref = "${{ github.event.inputs.upstream_ref }}"
+          if ([string]::IsNullOrWhiteSpace($ref)) { $ref = "main" }
+          git config --global core.longpaths true
+          git clone --depth=100 --filter=blob:none --branch $ref $env:UPSTREAM_REPO firefox-src
+
+      - name: Apply minimal mozconfig and app name branding
+        shell: pwsh
+        run: |
+          Copy-Item -Path "mozconfig" -Destination "firefox-src\mozconfig" -Force
+          .\scripts\apply-branding.ps1 `
+            -SourceDir "firefox-src" `
+            -AppName "$env:APP_NAME" `
+            -AppShortName "$env:APP_SHORT_NAME"
+
+      - name: Bootstrap, Artifact Build, and Package
+        shell: pwsh
+        run: |
+          $env:MSYSTEM = "MINGW64"
+          $env:MSYS2_PATH_TYPE = "inherit"
+          $env:CHERE_INVOKING = "1"
+          $bash = "C:\mozilla-build\msys2\usr\bin\bash.exe"
+          $cmd = @'
+          set -euo pipefail
+          export MOZILLABUILD="/c/mozilla-build"
+          export PATH="/c/mozilla-build/python3:/c/mozilla-build/python3/Scripts:/c/mozilla-build/bin:$PATH"
+          for d in /c/mozilla-build/nsis-*; do
+            if [ -d "$d" ]; then
+              export PATH="$d:$PATH"
+            fi
+          done
+          cd firefox-src
+          ./mach --no-interactive bootstrap --application-choice="Firefox for Desktop Artifact Mode"
+          ./mach build
+          ./mach package
+          '@
+          & $bash --login -c ($cmd -replace "`r`n", "`n")
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+      - name: Create Windows Portable ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "out" | Out-Null
+          .\scripts\make-portable-zip.ps1 `
+            -DistDir "firefox-src\obj-artifact\dist" `
+            -OutputZip "${{ github.workspace }}\out\NebulaBrowser-portable-win64.zip" `
+            -AppName "$env:APP_NAME"
+
+      - name: Upload Windows Portable ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NebulaBrowser-portable-win64
+          path: out/NebulaBrowser-portable-win64.zip
+          if-no-files-found: error
