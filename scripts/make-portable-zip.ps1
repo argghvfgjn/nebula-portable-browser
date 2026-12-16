@@ -63,7 +63,33 @@ if (-not (Test-Path $exePath)) {
 $appIniPath = Join-Path $appDir "application.ini"
 if (Test-Path $appIniPath) {
     Write-Host "application.ini identity:"
-    Get-Content $appIniPath | Select-String -Pattern "^(Name|Vendor|Version)="
+    Get-Content $appIniPath | Select-String -Pattern "^(Name|CodeName|Vendor|Version)="
+}
+
+# Verify multi-locale (ja + en-US) resources inside packaged omni.ja
+try {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $omniPath = Join-Path $appDir "omni.ja"
+    $browserOmniPath = Join-Path $appDir "browser\omni.ja"
+    foreach ($archivePath in @($omniPath, $browserOmniPath)) {
+        if (Test-Path $archivePath) {
+            $zip = [System.IO.Compression.ZipFile]::OpenRead($archivePath)
+            try {
+                $jaCount = ($zip.Entries | Where-Object { $_.FullName -like "*localization/ja/*" -or $_.FullName -like "*chrome/ja/*" }).Count
+                $multiEntry = $zip.Entries | Where-Object { $_.FullName -like "*multilocale.txt" } | Select-Object -First 1
+                Write-Host "Inspect $($archivePath): ja entries = $jaCount"
+                if ($multiEntry) {
+                    $reader = New-Object System.IO.StreamReader($multiEntry.Open())
+                    Write-Host "multilocale.txt: $($reader.ReadToEnd().Trim())"
+                    $reader.Dispose()
+                }
+            } finally {
+                $zip.Dispose()
+            }
+        }
+    }
+} catch {
+    Write-Warning "Could not inspect omni.ja locale entries: $_"
 }
 
 $launcherBat = @"
