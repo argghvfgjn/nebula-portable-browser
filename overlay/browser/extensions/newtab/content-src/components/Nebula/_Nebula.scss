@@ -1,0 +1,991 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Hide Firefox's scattered floating bottom-right edit button;
+ * keep CustomizeMenu dialog mountable only when invoked from our unified panel for wallpapers. */
+.personalizeButtonWrapper .personalize-button,
+.personalizeButtonWrapper > .personalize-button {
+  display: none !important;
+}
+
+/* ============================================================
+ * Nebula Top-Right Bar (Clock + Weather + Unified Gear Button)
+ * ============================================================ */
+.nebula-topbar-wrapper {
+  position: fixed;
+  inset-block-start: 16px;
+  inset-inline-end: 20px;
+  z-index: 900;
+  --nebula-glass-bg: rgba(255, 255, 255, 0.72);
+  --nebula-glass-card: rgba(255, 255, 255, 0.56);
+  --nebula-glass-border: rgba(15, 23, 42, 0.12);
+  --nebula-glass-rim: rgba(255, 255, 255, 0.65);
+  --nebula-text: #0f172a;
+  --nebula-text-muted: rgba(15, 23, 42, 0.64);
+  --nebula-hover-bg: rgba(15, 23, 42, 0.08);
+  --nebula-accent: #0284c7;
+  --nebula-shadow: 0 18px 42px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.08);
+  --nebula-track: rgba(15, 23, 42, 0.14);
+
+  @media (prefers-color-scheme: dark) {
+    --nebula-glass-bg: rgba(20, 24, 36, 0.74);
+    --nebula-glass-card: rgba(255, 255, 255, 0.07);
+    --nebula-glass-border: rgba(255, 255, 255, 0.16);
+    --nebula-glass-rim: rgba(255, 255, 255, 0.2);
+    --nebula-text: #f8fafc;
+    --nebula-text-muted: rgba(248, 250, 252, 0.66);
+    --nebula-hover-bg: rgba(255, 255, 255, 0.12);
+    --nebula-accent: #38bdf8;
+    --nebula-shadow: 0 20px 48px rgba(0, 0, 0, 0.48), 0 2px 10px rgba(0, 0, 0, 0.3);
+    --nebula-track: rgba(255, 255, 255, 0.18);
+  }
+}
+
+:root[lwt-newtab-brighttext] .nebula-topbar-wrapper,
+:root[lwt-newtab-brighttext] .nebula-sp-backdrop,
+:root[lwt-newtab-brighttext] .nebula-rss-section {
+  --nebula-glass-bg: rgba(20, 24, 36, 0.74);
+  --nebula-glass-card: rgba(255, 255, 255, 0.08);
+  --nebula-glass-border: rgba(255, 255, 255, 0.18);
+  --nebula-glass-rim: rgba(255, 255, 255, 0.22);
+  --nebula-text: #f8fafc;
+  --nebula-text-muted: rgba(248, 250, 252, 0.68);
+  --nebula-hover-bg: rgba(255, 255, 255, 0.14);
+  --nebula-accent: #38bdf8;
+  --nebula-shadow: 0 20px 48px rgba(0, 0, 0, 0.48), 0 2px 10px rgba(0, 0, 0, 0.3);
+  --nebula-track: rgba(255, 255, 255, 0.2);
+}
+
+.nebula-topbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: var(--nebula-glass-bg);
+  backdrop-filter: blur(16px) saturate(165%);
+  border: 1px solid var(--nebula-glass-border);
+  box-shadow: inset 0 1px 0 var(--nebula-glass-rim), 0 8px 24px rgba(0, 0, 0, 0.12);
+  color: var(--nebula-text);
+  font-size: 13px;
+  line-height: 1;
+
+  @media (prefers-reduced-transparency: reduce) {
+    backdrop-filter: none;
+    background: var(--newtab-background-color-secondary, #f8fafc);
+  }
+}
+
+.nebula-clock-pill {
+  padding: 5px 8px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 13.5px;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+.nebula-weather-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+
+  &:hover,
+  &.is-open {
+    background: var(--nebula-hover-bg);
+  }
+
+  .nebula-weather-chip-temp {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nebula-weather-chip-city {
+    color: var(--nebula-text-muted);
+    font-size: 12px;
+    max-width: 84px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.nebula-gear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 180ms ease;
+
+  &:hover,
+  &.is-open {
+    background: var(--nebula-hover-bg);
+  }
+
+  &.is-open svg {
+    transform: rotate(35deg);
+  }
+}
+
+/* ============================================================
+ * Translucent Weather Popover (Frosted Glass Design)
+ * ============================================================ */
+.nebula-weather-popover {
+  position: absolute;
+  inset-block-start: calc(100% + 10px);
+  inset-inline-end: 0;
+  width: min(390px, calc(100vw - 28px));
+  max-height: calc(100vh - 86px);
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--nebula-glass-bg);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--nebula-glass-border);
+  box-shadow: inset 0 1px 0 var(--nebula-glass-rim), var(--nebula-shadow);
+  color: var(--nebula-text);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  @media (prefers-reduced-transparency: reduce) {
+    backdrop-filter: none;
+    background: var(--newtab-background-color-secondary, #ffffff);
+  }
+}
+
+.nebula-wp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nebula-wp-location-title {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.nebula-wp-pin {
+  color: var(--nebula-accent);
+  font-size: 12px;
+}
+
+.nebula-wp-city {
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nebula-wp-region {
+  font-size: 11.5px;
+  color: var(--nebula-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nebula-wp-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.nebula-wp-icon-btn {
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--nebula-glass-border);
+  background: var(--nebula-glass-card);
+  color: var(--nebula-text);
+  font-size: 11.5px;
+  cursor: pointer;
+
+  &:hover,
+  &.active {
+    background: var(--nebula-hover-bg);
+  }
+}
+
+.nebula-wp-search-box {
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--nebula-glass-card);
+  border: 1px solid var(--nebula-glass-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nebula-wp-search-form {
+  display: flex;
+  gap: 6px;
+}
+
+.nebula-wp-search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--nebula-glass-border);
+  background: transparent;
+  color: var(--nebula-text);
+  font-size: 12.5px;
+}
+
+.nebula-wp-search-submit {
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--nebula-accent);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nebula-wp-search-hint {
+  font-size: 12px;
+  color: var(--nebula-text-muted);
+}
+
+.nebula-wp-search-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nebula-wp-result-btn {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--nebula-text);
+  cursor: pointer;
+  text-align: start;
+
+  &:hover {
+    background: var(--nebula-hover-bg);
+  }
+}
+
+.nebula-wp-result-name {
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.nebula-wp-result-sub {
+  font-size: 11px;
+  color: var(--nebula-text-muted);
+}
+
+.nebula-wp-saved {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.nebula-wp-saved-label {
+  font-size: 11px;
+  color: var(--nebula-text-muted);
+}
+
+.nebula-wp-saved-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.nebula-wp-saved-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--nebula-glass-border);
+  background: transparent;
+  color: var(--nebula-text);
+  font-size: 11.5px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--nebula-hover-bg);
+  }
+}
+
+.nebula-wp-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 2px;
+}
+
+.nebula-wp-hero-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nebula-wp-temp {
+  font-size: 46px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.nebula-wp-hero-meta {
+  text-align: end;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.nebula-wp-condition {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.nebula-wp-hl,
+.nebula-wp-feels {
+  font-size: 12px;
+  color: var(--nebula-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.nebula-wp-card {
+  padding: 10px 12px;
+  border-radius: 15px;
+  background: var(--nebula-glass-card);
+  border: 1px solid var(--nebula-glass-border);
+}
+
+.nebula-wp-card-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--nebula-text-muted);
+  margin-block-end: 8px;
+  letter-spacing: 0.02em;
+}
+
+.nebula-wp-hourly-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-block-end: 4px;
+  scrollbar-width: thin;
+}
+
+.nebula-wp-hour-col {
+  flex: 0 0 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 2px;
+  border-radius: 10px;
+
+  &.is-now {
+    background: var(--nebula-hover-bg);
+    font-weight: 700;
+  }
+}
+
+.nebula-wp-hour-label {
+  font-size: 11px;
+  color: var(--nebula-text-muted);
+}
+
+.nebula-wp-hour-precip {
+  min-height: 13px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--nebula-accent);
+}
+
+.nebula-wp-hour-temp {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.nebula-wp-daily-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.nebula-wp-day-row {
+  display: grid;
+  grid-template-columns: 38px 46px 30px 1fr 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border-block-start: 1px solid var(--nebula-glass-border);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+
+  &:first-child {
+    border-block-start: 0;
+    padding-block-start: 2px;
+  }
+}
+
+.nebula-wp-day-label {
+  font-weight: 600;
+}
+
+.nebula-wp-day-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.nebula-wp-day-precip {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--nebula-accent);
+}
+
+.nebula-wp-day-low {
+  text-align: end;
+  color: var(--nebula-text-muted);
+}
+
+.nebula-wp-day-high {
+  text-align: start;
+  font-weight: 600;
+}
+
+.nebula-wp-range-track {
+  position: relative;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--nebula-track);
+  overflow: visible;
+}
+
+.nebula-wp-range-fill {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8 0%, #34d399 45%, #fbbf24 75%, #f97316 100%);
+}
+
+.nebula-wp-range-dot {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1.5px solid #0f172a;
+  transform: translate(-50%, -50%);
+}
+
+.nebula-wp-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.nebula-wp-metric-tile {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--nebula-glass-card);
+  border: 1px solid var(--nebula-glass-border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.nebula-wp-metric-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--nebula-text-muted);
+}
+
+.nebula-wp-metric-value {
+  font-size: 19px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+
+  small {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--nebula-text-muted);
+  }
+}
+
+.nebula-wp-metric-sub {
+  font-size: 11px;
+  color: var(--nebula-text-muted);
+}
+
+.nebula-wp-footer {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--nebula-text-muted);
+  padding-inline: 2px;
+}
+
+.nebula-wp-empty {
+  padding: 24px 8px;
+  text-align: center;
+  color: var(--nebula-text-muted);
+  font-size: 13px;
+}
+
+/* ============================================================
+ * Unified Right-Side Settings Panel (Japanese UI)
+ * ============================================================ */
+.nebula-sp-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 23, 42, 0.24);
+  display: flex;
+  justify-content: flex-end;
+  --nebula-glass-bg: rgba(255, 255, 255, 0.86);
+  --nebula-glass-card: rgba(15, 23, 42, 0.04);
+  --nebula-glass-border: rgba(15, 23, 42, 0.12);
+  --nebula-text: #0f172a;
+  --nebula-text-muted: rgba(15, 23, 42, 0.64);
+  --nebula-accent: #0284c7;
+
+  @media (prefers-color-scheme: dark) {
+    --nebula-glass-bg: rgba(20, 24, 36, 0.88);
+    --nebula-glass-card: rgba(255, 255, 255, 0.06);
+    --nebula-glass-border: rgba(255, 255, 255, 0.14);
+    --nebula-text: #f8fafc;
+    --nebula-text-muted: rgba(248, 250, 252, 0.66);
+    --nebula-accent: #38bdf8;
+  }
+}
+
+.nebula-settings-panel {
+  width: min(380px, 92vw);
+  height: 100%;
+  background: var(--nebula-glass-bg);
+  backdrop-filter: blur(22px) saturate(175%);
+  border-inline-start: 1px solid var(--nebula-glass-border);
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.22);
+  color: var(--nebula-text);
+  display: flex;
+  flex-direction: column;
+
+  @media (prefers-reduced-transparency: reduce) {
+    backdrop-filter: none;
+    background: var(--newtab-background-color-secondary, #ffffff);
+  }
+}
+
+.nebula-sp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  border-block-end: 1px solid var(--nebula-glass-border);
+}
+
+.nebula-sp-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.nebula-sp-close-btn {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--nebula-text);
+  cursor: pointer;
+  font-size: 14px;
+
+  &:hover {
+    background: var(--nebula-glass-card);
+  }
+}
+
+.nebula-sp-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.nebula-sp-section {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--nebula-glass-card);
+  border: 1px solid var(--nebula-glass-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nebula-sp-section-title {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--nebula-text-muted);
+}
+
+.nebula-sp-select,
+.nebula-sp-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--nebula-glass-border);
+  background: var(--nebula-glass-bg);
+  color: var(--nebula-text);
+  font-size: 13px;
+}
+
+.nebula-sp-inline-form,
+.nebula-sp-rss-add-row {
+  display: flex;
+  gap: 6px;
+}
+
+.nebula-sp-hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--nebula-text-muted);
+}
+
+.nebula-sp-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+
+  &.is-disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+}
+
+.nebula-sp-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nebula-sp-toggle-label {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.nebula-sp-toggle-desc {
+  font-size: 11.5px;
+  color: var(--nebula-text-muted);
+}
+
+.nebula-sp-switch {
+  appearance: none;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.45);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 160ms ease;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: transform 160ms ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  }
+
+  &:checked {
+    background: var(--nebula-accent);
+
+    &::after {
+      transform: translateX(16px);
+    }
+  }
+}
+
+.nebula-sp-btn-primary {
+  padding: 7px 14px;
+  border-radius: 9px;
+  border: 0;
+  background: var(--nebula-accent);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.nebula-sp-btn-secondary {
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--nebula-glass-border);
+  background: transparent;
+  color: var(--nebula-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--nebula-glass-card);
+  }
+}
+
+.nebula-sp-full-btn {
+  width: 100%;
+}
+
+.nebula-sp-rss-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-inline-start: 6px;
+  border-inline-start: 2px solid var(--nebula-glass-border);
+}
+
+.nebula-sp-rss-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nebula-sp-rss-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.nebula-sp-rss-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.nebula-sp-rss-del {
+  border: 0;
+  background: transparent;
+  color: #ef4444;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.nebula-sp-rss-add {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nebula-sp-error {
+  font-size: 11.5px;
+  color: #ef4444;
+}
+
+.nebula-sp-footer {
+  padding: 12px 18px;
+  border-block-start: 1px solid var(--nebula-glass-border);
+}
+
+/* ============================================================
+ * Japanese RSS News Section on New Tab
+ * ============================================================ */
+.nebula-rss-section {
+  width: min(1040px, calc(100% - 32px));
+  margin: 24px auto 32px;
+  --nebula-glass-bg: rgba(255, 255, 255, 0.72);
+  --nebula-glass-border: rgba(15, 23, 42, 0.11);
+  --nebula-text: var(--newtab-text-primary-color, #0f172a);
+  --nebula-text-muted: var(--newtab-text-secondary-color, rgba(15, 23, 42, 0.65));
+  --nebula-accent: #0284c7;
+
+  @media (prefers-color-scheme: dark) {
+    --nebula-glass-bg: rgba(24, 28, 40, 0.72);
+    --nebula-glass-border: rgba(255, 255, 255, 0.14);
+    --nebula-accent: #38bdf8;
+  }
+}
+
+.nebula-rss-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block-end: 12px;
+}
+
+.nebula-rss-title-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.nebula-rss-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--nebula-text);
+}
+
+.nebula-rss-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nebula-rss-tab,
+.nebula-rss-refresh {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--nebula-glass-border);
+  background: var(--nebula-glass-bg);
+  color: var(--nebula-text);
+  font-size: 12px;
+  cursor: pointer;
+
+  &.is-active {
+    background: var(--nebula-accent);
+    border-color: transparent;
+    color: #ffffff;
+    font-weight: 600;
+  }
+}
+
+.nebula-rss-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.nebula-rss-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: var(--nebula-glass-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--nebula-glass-border);
+  color: var(--nebula-text);
+  text-decoration: none;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+  }
+}
+
+.nebula-rss-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--nebula-text-muted);
+}
+
+.nebula-rss-badge {
+  font-weight: 600;
+  color: var(--nebula-accent);
+}
+
+.nebula-rss-card-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.nebula-rss-card-excerpt {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--nebula-text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.nebula-rss-empty {
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--nebula-glass-bg);
+  border: 1px solid var(--nebula-glass-border);
+  color: var(--nebula-text-muted);
+  font-size: 13px;
+}
+
+/* ============================================================
+ * Nebula Top-Left Logo (when user enables logo display)
+ * ============================================================ */
+.nebula-brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 6px 4px;
+  color: var(--newtab-text-primary-color, #1c1b22);
+
+  .nebula-brand-logo-mark {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+
+  .nebula-brand-logo-text {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+}
