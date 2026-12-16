@@ -78,8 +78,9 @@ jobs:
           # Sparse-checkout only ja locale from firefox-l10n for fast CI cloning
           git clone --depth=1 --filter=blob:none --sparse $env:L10N_REPO $env:FX_L10N_DIR
           git -C $env:FX_L10N_DIR sparse-checkout set ja
-          # Remove .git so mach package-multi-locale's ensure_l10n_central does not git-pull over our patched ja FTL files
-          Remove-Item -Recurse -Force (Join-Path $env:FX_L10N_DIR ".git")
+          git -C $env:FX_L10N_DIR config user.email "nebula-ci@example.com"
+          git -C $env:FX_L10N_DIR config user.name "Nebula CI"
+          git -C $env:FX_L10N_DIR config pull.rebase true
 
       - name: Apply mozconfig, branding, l10n, and Nebula New Tab patches
         shell: pwsh
@@ -96,6 +97,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
           }
+          # Keep D:\l10n as a clean git repo so mach package-multi-locale's ensure_l10n_central succeeds
+          git -C $env:FX_L10N_DIR add ja/browser/browser/preferences/preferences.ftl
+          git -C $env:FX_L10N_DIR commit -m "Add Nebula Japanese preferences strings"
 
       - name: Bootstrap, Artifact Build, and Multi-Locale (en-US + ja) Package
         shell: pwsh
